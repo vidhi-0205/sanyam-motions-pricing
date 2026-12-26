@@ -21,3 +21,10 @@ Sample reel footage: Nate Soares on The Diary Of A CEO. Sam Altman photo: Villag
 ## Christmas offer
 
 Every price is halved until the end of 31 December 2026, then the normal prices come back by themselves. To stop it early, set `const SALE=false;` in `script.js`. Always write the normal prices in the files, because the offer is worked out from them.
+
+## Christmas theme and gift box
+
+- `pine-left.webp`, `pine-right.webp`: pine and ornaments on the first screen
+- `gift-box.webp`, `gift-lid.webp`: the gift, in two parts so the lid can lift
+
+The pine, snow, wine red bar and gift box show only while the offer is on, so they also go away after 31 December 2026. Opening the gift shows "Your first reel is free.", changes the First reel card to "Free" and writes the order message for the visitor. The browser remembers that the gift was opened. The gift message is in `index.html` (search for `id="pop"`).

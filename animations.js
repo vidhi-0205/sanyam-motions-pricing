@@ -78,10 +78,11 @@ if (window.gsap && window.ScrollTrigger && !matchMedia('(prefers-reduced-motion:
     const price = c.querySelector('strong'), old = c.querySelector('s'), last = price.textContent;
     const t = gsap.timeline({ scrollTrigger: { trigger: c, start: 'top 90%', once: true }, delay: i < 4 ? i * .09 : 0 });
     t.from(c, { y: 60, autoAlpha: 0, duration: .7, ease: 'power3.out', clearProps: 'transform' });
-    if (old) {
+    const gifted = () => i === 0 && document.documentElement.classList.contains('gifted');
+    if (old && last[0] === '$') {
       const n = { v: parseFloat(old.textContent.slice(1)) };
       price.textContent = old.textContent;
-      t.to(n, { v: parseFloat(last.slice(1)), duration: .7, ease: "power2.inOut", onUpdate: () => price.textContent = '$' + Math.round(n.v), onComplete: () => price.textContent = last }, .35);
+      t.to(n, { v: parseFloat(last.slice(1)), duration: .7, ease: "power2.inOut", onUpdate: () => { if (!gifted()) price.textContent = '$' + Math.round(n.v); }, onComplete: () => { if (!gifted()) price.textContent = last; } }, .35);
     }
   });
 
@@ -100,6 +101,50 @@ if (window.gsap && window.ScrollTrigger && !matchMedia('(prefers-reduced-motion:
     el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(); x((e.clientX - r.left - r.width / 2) * .22); y((e.clientY - r.top - r.height / 2) * .35); });
     el.addEventListener('pointerleave', () => { x(0); y(0); });
   });
+
+  // ---- Christmas ---- (only while the offer is on)
+  if (document.documentElement.classList.contains('on')) {
+    // The pine settles in from above
+    gsap.from('.pine img', { yPercent: -45, autoAlpha: 0, duration: 1.6, ease: 'power3.out', stagger: .12 });
+
+    // Snow on the first screen
+    const cv = one('#snow'), cx = cv.getContext('2d'); let W, H, on = false, id = 0;
+    const size = () => { const d = Math.min(devicePixelRatio || 1, 2); W = cv.offsetWidth; H = cv.offsetHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); };
+    size(); addEventListener('resize', size);
+    const flakes = Array.from({ length: innerWidth < 700 ? 26 : 60 }, () => ({ x: Math.random(), y: Math.random(), r: .5 + Math.random() ** 2 * 1.9, p: Math.random() * 6.3 }));
+    let was = 0;
+    const fall = now => {
+      const dt = Math.min(.05, (now - was) / 1000); was = now;
+      cx.clearRect(0, 0, W, H); cx.fillStyle = '#fff';
+      for (const f of flakes) {
+        f.y += (10 + f.r * 11) * dt / H; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); }
+        cx.globalAlpha = .12 + f.r * .14; cx.beginPath(); cx.arc(f.x * W + Math.sin(now / 1400 + f.p) * 14, f.y * H, f.r, 0, 6.3); cx.fill();
+      }
+      if (on) id = requestAnimationFrame(fall);
+    };
+    new IntersectionObserver(([e]) => { cancelAnimationFrame(id); on = e.isIntersecting; if (on) { was = performance.now(); id = requestAnimationFrame(fall); } }).observe(cv);
+
+    // The lid of the small gift lifts for a moment, until the gift is opened
+    const peek = gsap.timeline({ repeat: -1, repeatDelay: 5, delay: 3 })
+      .to('#gift .lid', { yPercent: -7, duration: .7, ease: 'power2.out' }).to('#gift .bx i', { opacity: .9, duration: .7 }, '<')
+      .to('#gift .lid', { yPercent: 0, duration: .6, ease: 'power2.in' }, '+=.35').to('#gift .bx i', { opacity: 0, duration: .5 }, '<');
+    if (document.documentElement.classList.contains('gifted')) peek.pause(0);
+
+    // Opening: the lid lifts away, warm light fills the box, the message fades in
+    const pop = one('#pop'); let run;
+    addEventListener('giftopen', () => {
+      peek.pause(0); if (run) run.progress(1);
+      run = gsap.timeline()
+        .set('#pop .lid', { yPercent: 0, rotation: 0, autoAlpha: 1 }).set('#pop .bx i', { opacity: 0 }).set('.msgc>*', { autoAlpha: 0, y: 22 })
+        .fromTo(pop, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: .5, ease: 'power3.out' })
+        .to('#pop .lid', { yPercent: -24, rotation: -4, duration: 1.3, ease: 'power3.inOut' }, '+=.15')
+        .to('#pop .bx i', { opacity: 1, duration: 1.1, ease: 'power2.out' }, '<.35')
+        .to('#pop .lid', { autoAlpha: 0, duration: .5 }, '-=.35')
+        .to('.msgc>*', { autoAlpha: 1, y: 0, duration: .8, stagger: .12, ease: 'power3.out' }, '<');
+    });
+    pop.addEventListener('close', () => run && run.progress(1));
+    one('#claim').addEventListener('click', () => setTimeout(() => { ScrollTrigger.update(); gsap.fromTo('#msg', { scale: .85 }, { scale: 1, autoAlpha: 1, rotation: 0, duration: .7, ease: 'elastic.out(1,.5)', overwrite: true }); }, 200));
+  }
 
   addEventListener('load', () => ScrollTrigger.refresh());
 }
